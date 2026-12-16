@@ -1,0 +1,3 @@
+"""Nave LED simulator and controller."""
+
+__version__ = "0.1.0"
