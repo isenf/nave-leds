@@ -57,6 +57,9 @@ class SnakeGame():
         Build the neighbor map based on the geometry of the six strips.
         """
         total_leds = self.leds_diag+self.leds_lat
+        v_diag = self.leds_diag-1
+        v_lat_start = self.leds_diag
+        v_lat_end = total_leds-1
         for k in self.keys:
             for i in range(total_leds):
                 self.coords[(k, i)] = np.array(self.led_pos[k][i])
@@ -72,13 +75,35 @@ class SnakeGame():
             for other_k in self.keys:
                 if other_k != k:
                     self.adj[(k, 0)].add((other_k, 0))
-            v_diag = self.leds_diag-1
-            v_lat_start = self.leds_lat
-            v_lat_end = total_leds-1
-            self.adj[(prev_k, v_lat_end)].add((k, v_diag))
-            self.adj[(k, v_diag)].add((prev_k, v_lat_end))
-            self.adj[(prev_k, v_lat_end)].add((k, v_lat_start))
-            self.adj[(k, v_lat_start)].add((prev_k, v_lat_end))
+            corner_nodes = [
+                (k, v_diag),
+                (k, v_lat_start),
+                (prev_k, v_lat_end)
+            ]
+            for n1 in corner_nodes:
+                for n2 in corner_nodes:
+                    if n1 != n2:
+                        self.adj[n1].add(n2)
+
+
+    def _get_branch_dir(self, cur_node, cand_node):
+        strip, idx = cand_node
+        total_leds = self.leds_diag+self.leds_lat
+        v_diag = self.leds_diag-1
+        v_lat_start = self.leds_diag
+        v_lat_end = total_leds-1
+        if idx == 0 and cur_node[1] == 0:
+            vec = self.coords[(strip, 3)] - self.coords[(strip, 0)]
+        elif idx == v_lat_start and cur_node in [(strip, v_diag), (self.keys[(self.keys.index(strip)-1)%6], v_lat_end)]:
+            vec = self.coords[(strip, v_lat_start + 3)] - self.coords[(strip, v_lat_start)]
+        elif idx == v_lat_end and cur_node[1] in [v_diag, v_lat_start]:
+            vec = self.coords[(strip, v_lat_end - 3)] - self.coords[(strip, v_lat_end)]
+        elif idx == v_diag and cur_node[1] in [v_lat_start, v_lat_end]:
+            vec = self.coords[(strip, v_diag - 3)] - self.coords[(strip, v_diag)]
+        else:
+            vec = self.coords[cand_node] - self.coords[cur_node]
+        norm = np.linalg.norm(vec)
+        return vec / norm if norm > 0 else np.zeros(2)
 
 
     def _draw_background(self):
@@ -100,7 +125,7 @@ class SnakeGame():
         """
         Reset the snake, points and food.
         """
-        self.snake = deque([("A", 1)])
+        self.snake = deque([("A", 4), ("A", 3), ("A", 2), ("A", 1)])
         self.score = 0
         self.game_over = False
         self.desired_dir = np.array([1.0, 0.0])
@@ -146,14 +171,11 @@ class SnakeGame():
         best_node = None
         best_score = -999
         for c in candidates:
-            vec = self.coords[c] - head_pos
-            norm = np.linalg.norm(vec)
-            if norm > 0:
-                unit_vec = vec/norm
-                alignment = np.dot(unit_vec, self.desired_dir)
-                if alignment > best_score:
-                    best_score=alignment
-                    best_node = c
+            unit_vec = self._get_branch_dir(head, c)
+            alignment = np.dot(unit_vec, self.desired_dir)
+            if alignment > best_score:
+                best_score=alignment
+                best_node = c
         return best_node
 
 
