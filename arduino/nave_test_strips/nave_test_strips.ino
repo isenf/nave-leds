@@ -1,8 +1,10 @@
 // ============================================================
 // Project:     Nave Leds - Escape Room UTFPR-CP
 // Author:      D. Fabro
-// Date:        Jul 2026
+// Date:        Dec 2026
 // ============================================================
+// OBJECTIVE
+//  FIle to testing and mapping LED strips.
 
 #include "config.h"
 // #include <FastLED.h>

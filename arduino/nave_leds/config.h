@@ -3,6 +3,9 @@
 // Author:      D. Fabro
 // Date:        Jul 2026
 // ============================================================
+// OBJECTIVE
+//  Main project folder for the LEDs; for now, it only contains 
+//  tests for arrows. 
 
 #include <FastLED.h>
 // const variables
