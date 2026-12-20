@@ -4,8 +4,7 @@
 // Date:        Dec 2026
 // ============================================================
 // OBJECTIVE
-//  Only snake game code. This file contains general configs
-//  for the LED strips.
+//  Only snake game code. This file contains the game logic.
 
 #include "config.h"
 #include <FastLED.h>
@@ -63,6 +62,67 @@ void setup(){
     randomSeed(analogRead(A0));
 }
 
+
 void loop(){
     
 }
+
+
+// compute the neighbors of a given node
+uint8_t get_neighbors(uint16_t node, uint16_t* out){
+    uint8_t s = node_strip(node), i = node_idx(node), n=0;
+    if(i>0)
+        out[n++] = encode(s, i-1);
+    if(i < TOTAL_LEDS-1)
+        out[n++] = encode(s, i+1);
+    if(i==0)    // center
+        for(uint8_t k=0; k< NUM_STRIPS; k++)
+            if(k != s)
+                out[n++] = encode(k, 0);
+    uint8_t prev_s = (s+NUM_STRIPS-1) % NUM_STRIPS;
+    uint8_t next_s = (s + 1) % NUM_STRIPS;
+    
+    if(i == V_DIAG){
+        out[n++] = encode(s, V_LAT_START);
+        out[n++] = encode(prev_s, V_LAT_END);
+    }
+    if(i == V_LAT_START){
+        out[n++] = encode(s, V_DIAG);
+        out[n++] = encode(prev_s, V_LAT_END);
+    }
+    if(i == V_LAT_END){
+        out[n++] = encode(next_s, V_DIAG);
+        out[n++] = encode(next_s, V_LAT_START);
+    }
+    return n;
+}
+
+int8_t get_direction_idx(uint16_t cur, uint16_t cand){
+    uint8_t cs = node_strip(cur), ci = node_idx(cur);
+    uint8_t ns = node_strip(cand), ni = node_idx(cand);
+    uint8_t prev_ns = (ns+NUM_STRIPS-1)%NUM_STRIPS;
+    if(cs == ns){
+        if(ni > ci)
+            return (ni <= V_DIAG) ? ns : (ns+2)%NUM_STRIPS;
+        else
+            return (ci <= V_DIAG)? (ns+3)%NUM_STRIPS: (ns + 4)/NUM_STRIPS;
+    }
+    if(ci==0 && ni==0)
+        return ns;
+    if(ci == 0 && ni == 1)
+        return ns;
+    if(ni == 0 && ci==1)
+        return (cs+3)%6;
+    if (ni == V_LAT_START && (ci == V_DIAG || (cs == prev_ns && ci == V_LAT_END))) 
+        return (ns + 2) % 6;
+    if (ni == V_LAT_END && (ci == V_DIAG || ci == V_LAT_START))
+        return (ns + 4) % 6;
+    if (ni == V_DIAG && (ci == V_LAT_START || ci == V_LAT_END))
+        return (ns + 3) % 6;
+    return ns;
+}
+
+int16_t alignment(uint8_t dir_idx){
+    return (int16_t)dir_vx[dir_idx]*desired_vx+(int16_t)dir_vy[dir_idx]*desired_vy; 
+}
+

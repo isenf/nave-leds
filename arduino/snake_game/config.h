@@ -5,7 +5,7 @@
 // ============================================================
 // OBJECTIVE
 //  Only snake game code. This file contains general configs
-//  for the LED strips.
+//  for the LED strips and functions prototypes.
 
 #include <FastLED.h>
 // const variables
@@ -69,8 +69,6 @@ struct LEDStrip : public StripBase{
 
 
 // functions prototypes
-void arrowHor(CRGB color, bool left);
-void arrowVer(CRGB color, bool up);
-
-
-
+uint8_t get_neighbors(uint16_t node, uint16_t* out);
+int8_t get_direction_idx(uint16_t cur, uint16_t cand);
+int16_t alignment(uint8_t dir_idx);
