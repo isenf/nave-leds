@@ -63,13 +63,4 @@ struct LEDStrip : public StripBase{
     void clear(){
         fill(CRGB::Black);
     }
-
-};
-
-
-// functions prototypes
-void arrowHor(CRGB color, bool left);
-void arrowVer(CRGB color, bool up);
-
-
-
+}
