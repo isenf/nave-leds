@@ -60,11 +60,43 @@ void setup(){
     }
     FastLED.show();
     randomSeed(analogRead(A0));
+    reset_game();
+    render();
+    last_step = millis();
 }
 
 
 void loop(){
-    
+    if (Serial.available()) {
+        switch (Serial.read()) {
+            case 'w': case 'W':
+                desired_vx = 0;
+                desired_vy = 100;
+                break;
+            case 's': case 'S':
+                desired_vx = 0;
+                desired_vy = -100;
+                break;
+            case 'a': case 'A':
+                desired_vx = -100;
+                desired_vy = 0;
+                break;
+            case 'd': case 'D':
+                desired_vx = 100;
+                desired_vy = 0;
+                break;
+            case 'r': case 'R':
+                reset_game();
+                render();
+                last_step = millis();
+                return;
+        }
+    }
+    if(millis() - last_step >= STEP_MS){
+        last_step = millis();
+        step_game();
+        render();
+    }
 }
 
 
@@ -126,3 +158,128 @@ int16_t alignment(uint8_t dir_idx){
     return (int16_t)dir_vx[dir_idx]*desired_vx+(int16_t)dir_vy[dir_idx]*desired_vy; 
 }
 
+bool spawn_food(){
+    const uint16_t total = NUM_STRIPS*TOTAL_LEDS;
+    if(snake_len >= total) return false;
+    for(uint8_t t = 0; t<10; t++){
+        uint16_t cand = random(total);
+        bool occupied = false;
+        for(uint16_t i=0; i<snake_len; i++){
+            if(snake[i] == cand){
+                occupied = true; 
+                break;
+            }
+        }
+        if(!occupied){
+            food_node = cand;
+            return true;
+        }
+    }
+    for(uint16_t n=0; n< total; n++){
+        bool occupied = false;
+        for(uint16_t i=0; i<snake; i++){
+            if(snake[i] == n){
+                occupied = true;
+                break;
+            }
+        }
+        if(!occupied){
+            food_node = n;
+            return true;
+        }
+    }
+    return false;
+}
+
+void reset_game(){
+    snake[0] = encode(0, 4);
+    snake[1] = encode(0, 3);
+    snake[2] = encode(0, 2);
+    snake[3] = encode(0, 1);
+    snake_len=4;
+    score =0;
+    game_over = false;
+    desired_vx = 100;
+    desired_vy = 0;
+    spawn_food();
+}
+
+void step_game(){
+    if(game_over)
+        return;
+    uint16_t head = snake[0];
+    uint16_t neck = (snake_len > 1) ? snake[1] : 0xFFFF;
+    uint16_t nb[10];
+    uint8_t n = get_neighbors(head, nb);
+    int16_t best_sc = -30000;
+    uint16_t best_node = 0xFFFF;
+    for(uint8_t i = 0; i< n; i++){
+        if(nb[i] == neck)
+            continue;
+        int8_t d = get_direction_idx(head, nb[i]);
+        if(d < 0) 
+            continue;
+        uint16_t sc = alignment(d);
+        if(sc > best_sc){
+            best_sc = sc;
+            best_node = nb[i];
+        }
+    }
+
+    if(best_node == 0xFFFF){
+        game_over = true;
+        return;
+    }
+    for(uint8_t i =1; i < snake_len-1; i++){
+        if(snake[i] == best_node){
+            game_over = true;
+            return;
+        }
+    }
+
+    bool ate = (best_node == food_node);
+    if(ate){
+        if(snake < MAX_SNAKE){
+            for(uint8_t i = snake_len; i > 0; i--){
+                snake[i] = snake[i-1];
+            }
+            snake[0] = best_node;
+            snake_len++;
+        }
+        score += 10;
+        if(!spawn_food()){
+            game_over = true;
+            return;
+        }
+    } else{
+        for(uint8_t i = snake_len-1; i > 0; i--){
+                snake[i] = snake[i-1];
+            }
+            snake[0] = best_node;
+    }
+    Serial.print("head="); Serial.print(node_strip(best_node));
+    Serial.print(","); Serial.print(node_idx(best_node));
+    Serial.print(" len="); Serial.print(snake_len);
+    Serial.print(" score="); Serial.println(score);
+    
+}
+
+void render(){
+    for(int i = 0; i < NUM_STRIPS; i++){
+        strips[i]->fill(CRGB::Black);
+    }
+    if(game_over){
+        for (int i = 0; i < NUM_STRIPS; i++){
+            strips[i]->fill(CRGB::Red);
+        }
+        FastLED.show(); 
+        return;
+    }
+    strips[node_strip(food_node)]->setPixel(node_idx(food_node), CRGB::Red);
+    for(uint8_t i =0; i< snake_len; i++){
+        strips[node_strip(snake[i])]->setPixel(node_idx(snake[i]), 
+        (i==0)?CRGB::Cyan : CRGB::Green);
+    
+    FastLED.show();
+    }
+}

@@ -72,3 +72,7 @@ struct LEDStrip : public StripBase{
 uint8_t get_neighbors(uint16_t node, uint16_t* out);
 int8_t get_direction_idx(uint16_t cur, uint16_t cand);
 int16_t alignment(uint8_t dir_idx);
+bool spawn_food();
+void reset_game();
+void step_game();
+void render();
