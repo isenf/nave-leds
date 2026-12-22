@@ -47,8 +47,8 @@ bool game_over = false;
 unsigned long last_step = 0;
 
 // direction vectors
-const uint8_t dir_vx[NUM_STRIPS] = {100, 50, -50, -100, -50, 50}; // cos
-const uint8_t dir_vy[NUM_STRIPS] = {0, 87, 87, 0, -87, -87}; // sin
+const int8_t dir_vx[NUM_STRIPS] = {100, 50, -50, -100, -50, 50}; // cos
+const int8_t dir_vy[NUM_STRIPS] = {0, 87, 87, 0, -87, -87}; // sin
 
 
 void setup(){
@@ -137,7 +137,7 @@ int8_t get_direction_idx(uint16_t cur, uint16_t cand){
         if(ni > ci)
             return (ni <= V_DIAG) ? ns : (ns+2)%NUM_STRIPS;
         else
-            return (ci <= V_DIAG)? (ns+3)%NUM_STRIPS: (ns + 4)/NUM_STRIPS;
+            return (ci <= V_DIAG)? (ns+3)%NUM_STRIPS: (ns + 4)%NUM_STRIPS;
     }
     if(ci==0 && ni==0)
         return ns;
@@ -177,7 +177,7 @@ bool spawn_food(){
     }
     for(uint16_t n=0; n< total; n++){
         bool occupied = false;
-        for(uint16_t i=0; i<snake; i++){
+        for(uint16_t i=0; i<snake_len; i++){
             if(snake[i] == n){
                 occupied = true;
                 break;
@@ -219,7 +219,7 @@ void step_game(){
         int8_t d = get_direction_idx(head, nb[i]);
         if(d < 0) 
             continue;
-        uint16_t sc = alignment(d);
+        int16_t sc = alignment(d);
         if(sc > best_sc){
             best_sc = sc;
             best_node = nb[i];
@@ -239,7 +239,7 @@ void step_game(){
 
     bool ate = (best_node == food_node);
     if(ate){
-        if(snake < MAX_SNAKE){
+        if(snake_len < MAX_SNAKE){
             for(uint8_t i = snake_len; i > 0; i--){
                 snake[i] = snake[i-1];
             }
@@ -279,7 +279,6 @@ void render(){
     for(uint8_t i =0; i< snake_len; i++){
         strips[node_strip(snake[i])]->setPixel(node_idx(snake[i]), 
         (i==0)?CRGB::Cyan : CRGB::Green);
-    
-    FastLED.show();
     }
+    FastLED.show();
 }
