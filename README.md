@@ -1,12 +1,3 @@
-# Nave Leds - Escape Room UTFPR-CP
-
-LED controller and simulator for the Nave LEDs Escape Room project at UTFPR-CP.
-
-The repository contains two main components:
-
-Here's the updated README.md:
-markdown
-
 # Nave Leds — Escape Room (UTFPR-CP)
 
 LED controller and simulator for the Nave Escape Room project at UTFPR-CP.
